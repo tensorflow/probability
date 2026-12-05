@@ -703,10 +703,17 @@ def log1mexp(x, name=None):
     dtype = dtype_util.common_dtype([x], dtype_hint=tf.float32)
     x = tf.convert_to_tensor(x, dtype=dtype, name='x')
     x = tf.math.abs(x)
+    # This switching point is recommended in [1].
+    small = x < np.log(2)
+    # `tf.where` evaluates both branches, so both get differentiated. Where
+    # `exp(-x)` rounds to one the unselected `log1p` branch has an infinite
+    # derivative, and the zero its gradient is multiplied by turns that into
+    # a NaN. Handing that branch an argument it is well behaved at leaves the
+    # selected one, and so the result, untouched.
+    safe_x = tf.where(small, tf.ones_like(x), x)
     return tf.where(
-        # This switching point is recommended in [1].
-        x < np.log(2), tf.math.log(-tf.math.expm1(-x)),
-        tf.math.log1p(-tf.math.exp(-x)))
+        small, tf.math.log(-tf.math.expm1(-x)),
+        tf.math.log1p(-tf.math.exp(-safe_x)))
 
 
 def sqrt1pm1(x):

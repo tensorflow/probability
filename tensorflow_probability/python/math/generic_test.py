@@ -517,6 +517,17 @@ class Log1mexpTest(test_util.TestCase):
     self.assertAllClose(
         np.log(-np.expm1(x)), self.evaluate(generic.log1mexp(x)))
 
+  def testLog1mexpGradientIsFiniteForSmallInputs(self):
+    # `tf.where` differentiates the branch it did not select, and the `log1p`
+    # branch has an infinite derivative wherever `exp(-x)` rounds to one,
+    # which used to leave a NaN here. The exact derivative is `1 / expm1(x)`.
+    x = np.array([1e-9, 1e-7, 1e-3, 0.1, 1., 5.])
+    for dtype in (np.float32, np.float64):
+      _, dydx = self.evaluate(
+          gradient.value_and_gradient(generic.log1mexp, x.astype(dtype)))
+      self.assertAllNotNan(dydx)
+      self.assertAllClose(1. / np.expm1(x), dydx, rtol=1e-5)
+
 
 @test_util.test_all_tf_execution_regimes
 class Sqrt1pm1Test(test_util.TestCase):
