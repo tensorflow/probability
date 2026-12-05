@@ -23,6 +23,7 @@ from tensorflow_probability.python.distributions import kullback_leibler
 from tensorflow_probability.python.distributions import logistic
 from tensorflow_probability.python.distributions import ordered_logistic as ol
 from tensorflow_probability.python.internal import test_util
+from tensorflow_probability.python.math import gradient
 
 
 @test_util.test_all_tf_execution_regimes
@@ -119,6 +120,19 @@ class OrderedLogisticTest(test_util.TestCase):
         dist.survival_function([-2, -1, 4, 5]))
     self.assertAllClose(
         [1., 1., 0., 0.], out_of_bounds_survival_probs, atol=1e-6)
+
+  def testLogProbGradientAtLargeLoc(self):
+    # The gradient was NaN from `loc = 18` upwards, where the `log1mexp` under
+    # `log_prob` sees an argument small enough that `exp(-x)` rounds to one. The
+    # derivative is `sigmoid(cutpoints[-1] - loc)`.
+    loc = tf.constant([17., 18., 30.])
+    _, dydloc = self.evaluate(
+        gradient.value_and_gradient(
+            lambda loc: ol.OrderedLogistic(  # pylint: disable=g-long-lambda
+                cutpoints=[0., 1., 2.], loc=loc).log_prob(3),
+            loc))
+    self.assertAllNotNan(dydloc)
+    self.assertAllClose(tf.math.sigmoid(2. - loc), dydloc, rtol=1e-5)
 
   def testMode(self):
     # 2 cutpoints i.e. 3 possible outcomes. 3 "batched" distributions with the
