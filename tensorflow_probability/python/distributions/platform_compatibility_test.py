@@ -164,6 +164,7 @@ XLA_LOGPROB_ATOL.update({
     'ExpInverseGamma': 3e-3,  # TODO(b/166257329)
     'ExpRelaxedOneHotCategorical': 3e-5,
     'FiniteDiscrete': 1e-5,  # sparse_softmax_cross_entropy_with_logits
+    'FisherSnedecor': 1e-4,  # Cancellation against lbeta at large df.
     'GammaGamma': 1e-5,
     'HalfCauchy': 2e-6,
     'HalfStudentT': 1e-5,

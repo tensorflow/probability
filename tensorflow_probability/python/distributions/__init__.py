@@ -48,6 +48,7 @@ from tensorflow_probability.python.distributions.exp_gamma import ExpGamma
 from tensorflow_probability.python.distributions.exp_gamma import ExpInverseGamma
 from tensorflow_probability.python.distributions.exponential import Exponential
 from tensorflow_probability.python.distributions.finite_discrete import FiniteDiscrete
+from tensorflow_probability.python.distributions.fisher_snedecor import FisherSnedecor
 from tensorflow_probability.python.distributions.gamma import Gamma
 from tensorflow_probability.python.distributions.gamma_gamma import GammaGamma
 from tensorflow_probability.python.distributions.gaussian_process import GaussianProcess
@@ -198,6 +199,7 @@ __all__ = [
     'ExponentiallyModifiedGaussian',
     'ExpRelaxedOneHotCategorical',
     'FiniteDiscrete',
+    'FisherSnedecor',
     'FlatDirichlet',
     'FULLY_REPARAMETERIZED',
     'Gamma',
