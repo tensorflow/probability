@@ -526,6 +526,13 @@ class BetaincTest(test_util.TestCase):
 @test_util.test_graph_and_eager_modes
 class BetaincinvTest(test_util.TestCase):
 
+  def testBetaincinvMedian(self):
+    a = np.array([.5, 4.], dtype=np.float64)
+    b = a[::-1].copy()
+    self.assertAllClose(
+        scipy_special.betaincinv(a, b, .5),
+        self.evaluate(special.betaincinv(a, b, .5)), rtol=1e-10, atol=1e-12)
+
   def testBetaincinvBroadcast(self):
     a = np.ones([3, 2], dtype=np.float32)
     b = np.ones([5, 1, 1], dtype=np.float32)

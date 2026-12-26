@@ -210,6 +210,8 @@ CONSTRAINTS = {
     'concentration1_denominator': tfp_hps.softplus_plus_eps(1.0),
     'covariance_matrix': tfp_hps.positive_definite,
     'df': tfp_hps.softplus_plus_eps(),
+    'df1': tfp_hps.softplus_plus_eps(),
+    'df2': tfp_hps.softplus_plus_eps(),
     'DeterminantalPointProcess.eigenvalues': tfp_hps.softplus_plus_eps(),
     'eigenvectors': tfp_hps.orthonormal,
     'InverseGaussian.loc': tfp_hps.softplus_plus_eps(),

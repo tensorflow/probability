@@ -746,11 +746,13 @@ def _betaincinv_computation(a, b, y):
   else:
     initial_high = tf.ones_like(y) * half
 
+  # Only probabilities at the endpoints can skip refinement. The search
+  # interval for x may end at 0.5, which is still an interior probability.
   (_, _, _, result) = tf.while_loop(
       cond=lambda stop, *_: tf.reduce_any(~stop),
       body=root_finding_iteration,
       loop_vars=(
-          tf.equal(y, initial_low) | tf.equal(y, initial_high),
+          tf.equal(y, zero) | tf.equal(y, one),
           initial_low,
           initial_high,
           initial_candidate),

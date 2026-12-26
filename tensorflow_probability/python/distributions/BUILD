@@ -71,6 +71,7 @@ multi_substrate_py_library(
         ":exponential",
         ":exponentially_modified_gaussian",
         ":finite_discrete",
+        ":fisher_snedecor",
         ":gamma",
         ":gamma_gamma",
         ":gaussian_process",
@@ -695,6 +696,24 @@ multi_substrate_py_library(
         "//tensorflow_probability/python/internal:reparameterization",
         "//tensorflow_probability/python/internal:tensor_util",
         "//tensorflow_probability/python/internal:tensorshape_util",
+    ],
+)
+
+multi_substrate_py_library(
+    name = "fisher_snedecor",
+    srcs = ["fisher_snedecor.py"],
+    deps = [
+        ":distribution",
+        ":sigmoid_beta",
+        # numpy dep,
+        # tensorflow dep,
+        "//tensorflow_probability/python/bijectors:softplus",
+        "//tensorflow_probability/python/internal:assert_util",
+        "//tensorflow_probability/python/internal:dtype_util",
+        "//tensorflow_probability/python/internal:parameter_properties",
+        "//tensorflow_probability/python/internal:reparameterization",
+        "//tensorflow_probability/python/internal:tensor_util",
+        "//tensorflow_probability/python/math:special",
     ],
 )
 
@@ -3072,6 +3091,19 @@ multi_substrate_py_test(
     deps = [
         ":finite_discrete",
         # numpy dep,
+        # tensorflow dep,
+        "//tensorflow_probability/python/internal:test_util",
+    ],
+)
+
+multi_substrate_py_test(
+    name = "fisher_snedecor_test",
+    size = "medium",
+    srcs = ["fisher_snedecor_test.py"],
+    deps = [
+        ":fisher_snedecor",
+        # numpy dep,
+        # scipy dep,
         # tensorflow dep,
         "//tensorflow_probability/python/internal:test_util",
     ],
