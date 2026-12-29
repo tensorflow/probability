@@ -99,7 +99,7 @@ def _betainc_naive(a, b, x):
   dtype_orig = dtype_util.common_dtype([a, b, x], tf.float32)
   # We promote bfloat16 and float16 to float32 to make this function consistent
   # with the XLA implementation of betainc.
-  should_promote_dtype = (dtype_orig in _f16bit_dtypes)
+  should_promote_dtype = dtype_orig in _f16bit_dtypes
   dtype = tf.float32 if should_promote_dtype else dtype_orig
 
   a, b, x = [tf.convert_to_tensor(z, dtype=dtype_orig) for z in [a, b, x]]
@@ -356,7 +356,7 @@ def _betainc_der_power_series(a, b, x, dtype, use_power_series):
   # When x >= a / (a + b), we must apply the symmetry relation given here:
   # https://dlmf.nist.gov/8.17.E4
   #   betainc(a, b, x) = 1 - betainc(b, a, 1 - x)
-  use_symmetry_relation = (safe_x >= safe_a / (safe_a + safe_b))
+  use_symmetry_relation = safe_x >= safe_a / (safe_a + safe_b)
   safe_a_orig = safe_a
   safe_a = tf.where(use_symmetry_relation, safe_b, safe_a)
   safe_b = tf.where(use_symmetry_relation, safe_a_orig, safe_b)
@@ -433,7 +433,7 @@ def _betainc_partials(a, b, x):
   dtype_orig = dtype_util.common_dtype([a, b, x], tf.float32)
   # We promote bfloat16 and float16 to float32 to make this function consistent
   # with betainc.
-  should_promote_dtype = (dtype_orig in _f16bit_dtypes)
+  should_promote_dtype = dtype_orig in _f16bit_dtypes
   dtype = tf.float32 if should_promote_dtype else dtype_orig
   numpy_dtype = dtype_util.as_numpy_dtype(dtype)
   zero = tf.constant(0., dtype=dtype)
@@ -645,7 +645,7 @@ def _betaincinv_computation(a, b, y):
   dtype_orig = dtype_util.common_dtype([a, b, y], tf.float32)
   # We promote bfloat16 and float16 to float32 to make this function consistent
   # with betainc.
-  should_promote_dtype = (dtype_orig in _f16bit_dtypes)
+  should_promote_dtype = dtype_orig in _f16bit_dtypes
   dtype = tf.float32 if should_promote_dtype else dtype_orig
   numpy_dtype = dtype_util.as_numpy_dtype(dtype)
   zero = numpy_dtype(0.)
@@ -677,7 +677,7 @@ def _betaincinv_computation(a, b, y):
     use_symmetry_relation = (error_at_half < zero) & a_and_b_are_small & (
         error_at_mean < zero)
   else:
-    use_symmetry_relation = (error_at_half < zero)
+    use_symmetry_relation = error_at_half < zero
 
   a_orig, y_orig = (a, y)
   a = tf.where(use_symmetry_relation, b, a)
@@ -727,7 +727,7 @@ def _betaincinv_computation(a, b, y):
             halley_candidate))
 
     new_delta = candidate - new_candidate
-    new_delta_is_negative = (new_delta < zero)
+    new_delta_is_negative = new_delta < zero
     new_low = tf.where(new_delta_is_negative, candidate, low)
     new_high = tf.where(new_delta_is_negative, high, candidate)
 
@@ -746,11 +746,16 @@ def _betaincinv_computation(a, b, y):
   else:
     initial_high = tf.ones_like(y) * half
 
+  # The bracket bounds are x values, not probabilities. The endpoints
+  # and the median of a symmetric beta distribution equal y.
+  is_symmetric = tf.equal(a, b)
+  is_trivial = (tf.equal(y_orig, zero) | tf.equal(y_orig, one) |
+                (tf.equal(y_orig, half) & is_symmetric))
   (_, _, _, result) = tf.while_loop(
       cond=lambda stop, *_: tf.reduce_any(~stop),
       body=root_finding_iteration,
       loop_vars=(
-          tf.equal(y, initial_low) | tf.equal(y, initial_high),
+          is_trivial,
           initial_low,
           initial_high,
           initial_candidate),
@@ -762,8 +767,13 @@ def _betaincinv_computation(a, b, y):
   result = tf.where(
       use_symmetry_relation, one - tf.math.maximum(result, eps), result)
 
+  # Rounding in betainc(a, a, 0.5) can put a neighboring quantile on the
+  # wrong side of the exact median.
+  wrong_side = ((y < half) & (result > half)) | ((y > half) & (result < half))
+  result = tf.where(is_symmetric & wrong_side, half, result)
+
   # Handle trivial cases.
-  result = tf.where(tf.equal(y, zero) | tf.equal(y, one), y, result)
+  result = tf.where(is_trivial, y, result)
 
   # Determine if the inputs are out of range (should return NaN output).
   result_is_nan = (a <= zero) | (b <= zero) | (y < zero) | (y > one)
@@ -782,7 +792,7 @@ def _betaincinv_partials(a, b, y, return_value=False):
   dtype_orig = dtype_util.common_dtype([a, b, y], tf.float32)
   # We promote bfloat16 and float16 to float32 to make this function consistent
   # with betaincinv.
-  should_promote_dtype = (dtype_orig in _f16bit_dtypes)
+  should_promote_dtype = dtype_orig in _f16bit_dtypes
   dtype = tf.float32 if should_promote_dtype else dtype_orig
 
   a, b, y = [tf.convert_to_tensor(z, dtype=dtype_orig) for z in [a, b, y]]
