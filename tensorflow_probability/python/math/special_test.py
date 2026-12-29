@@ -614,6 +614,16 @@ class BetaincinvTest(test_util.TestCase):
     self.assertEqual(dtype, result.dtype)
     self.assertAllEqual(y, result)
 
+  @parameterized.parameters(np.float32, np.float64)
+  def testBetaincinvMedian(self, dtype):
+    # The probability 0.5 can coincide with the upper bound of the root
+    # bracket even when the median is strictly inside it.
+    a = np.array([0.5, 0.9, 2., 10., 1.], dtype=dtype)
+    b = np.array([0.5, 0.5, 3., 1., 10.], dtype=dtype)
+    y = dtype(0.5)
+    result = self.evaluate(special.betaincinv(a, b, y))
+    self.assertAllClose(scipy_special.betaincinv(a, b, y), result)
+
   def testBetaincinvFloat16(self):
     a = tf.constant([0.4, 0.4, 0.4, 0.4, -1., 0.4, 0.4], dtype=tf.float16)
     b = tf.constant([0.6, 0.6, 0.6, 0.6, 0.6, -1., 0.6], dtype=tf.float16)
