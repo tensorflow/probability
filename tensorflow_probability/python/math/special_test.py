@@ -624,6 +624,17 @@ class BetaincinvTest(test_util.TestCase):
     result = self.evaluate(special.betaincinv(a, b, y))
     self.assertAllClose(scipy_special.betaincinv(a, b, y), result)
 
+  @parameterized.parameters(np.float32, np.float64)
+  def testBetaincinvSymmetricMedianNeighbors(self, dtype):
+    half = dtype(0.5)
+    y = np.array([np.nextafter(half, dtype(0.)), half,
+                  np.nextafter(half, dtype(1.)), half + np.finfo(dtype).eps])
+    a = np.array([0.001, 0.5, 0.55, 0.99, 100.], dtype=dtype)[:, None]
+    result = self.evaluate(special.betaincinv(a, a, y))
+    self.assertAllLessEqual(result[:, 0], half)
+    self.assertAllEqual(result[:, 1], np.full_like(a[:, 0], half))
+    self.assertAllGreaterEqual(result[:, 2:], half)
+
   def testBetaincinvFloat16(self):
     a = tf.constant([0.4, 0.4, 0.4, 0.4, -1., 0.4, 0.4], dtype=tf.float16)
     b = tf.constant([0.6, 0.6, 0.6, 0.6, 0.6, -1., 0.6], dtype=tf.float16)

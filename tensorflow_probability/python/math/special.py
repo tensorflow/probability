@@ -748,8 +748,9 @@ def _betaincinv_computation(a, b, y):
 
   # The bracket bounds are x values, not probabilities. The endpoints
   # and the median of a symmetric beta distribution equal y.
+  is_symmetric = tf.equal(a, b)
   is_trivial = (tf.equal(y_orig, zero) | tf.equal(y_orig, one) |
-                (tf.equal(y_orig, half) & tf.equal(a, b)))
+                (tf.equal(y_orig, half) & is_symmetric))
   (_, _, _, result) = tf.while_loop(
       cond=lambda stop, *_: tf.reduce_any(~stop),
       body=root_finding_iteration,
@@ -765,6 +766,11 @@ def _betaincinv_computation(a, b, y):
   y = y_orig
   result = tf.where(
       use_symmetry_relation, one - tf.math.maximum(result, eps), result)
+
+  # Rounding in betainc(a, a, 0.5) can put a neighboring quantile on the
+  # wrong side of the exact median.
+  wrong_side = ((y < half) & (result > half)) | ((y > half) & (result < half))
+  result = tf.where(is_symmetric & wrong_side, half, result)
 
   # Handle trivial cases.
   result = tf.where(is_trivial, y, result)
