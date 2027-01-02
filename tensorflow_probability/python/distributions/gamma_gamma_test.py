@@ -198,6 +198,27 @@ class GammaGammaTest(test_util.TestCase):
     self.assertEqual(gg.mean().shape, (2,))
     self.assertAllClose(self.evaluate(gg.mean()), expected_mean)
 
+  def testGammaGammaVarianceAllDefined(self):
+    # The mixing rate is `beta ~ Gamma(alpha0, beta0)`. By the law of total
+    # variance:
+    #   Var[X] = E[alpha / beta**2] + Var[alpha / beta]
+    alpha_v = np.array([2., 4., 0.5])
+    alpha0_v = np.array([3., 6., 2.5])
+    beta0_v = np.array([4., 8., 1.])
+    inverse_rate_mean = beta0_v / (alpha0_v - 1.)
+    inverse_rate_variance = inverse_rate_mean**2 / (alpha0_v - 2.)
+    expected_variance = (
+        alpha_v * (inverse_rate_variance + inverse_rate_mean**2) +
+        alpha_v**2 * inverse_rate_variance)
+
+    gg = gamma_gamma.GammaGamma(
+        concentration=alpha_v,
+        mixing_concentration=alpha0_v,
+        mixing_rate=beta0_v,
+        validate_args=True)
+    self.assertEqual(gg.variance().shape, (3,))
+    self.assertAllClose(self.evaluate(gg.variance()), expected_variance)
+
   def testGammaGammaSample(self):
     alpha_v = 2.0
     alpha0_v = 3.0

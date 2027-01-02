@@ -244,18 +244,18 @@ class GammaGamma(distribution.AutoCompositeTensorDistribution):
 
   @distribution_util.AppendDocstring(
       """The variance of a Gamma-Gamma distribution is
-      `concentration**2 * mixing_rate**2 / ((mixing_concentration - 1)**2 *
-      (mixing_concentration - 2))`, when `mixing_concentration > 2`, and `NaN`
-      otherwise. If `self.allow_nan_stats` is `False`, an exception will be
-      raised rather than returning `NaN`""")
+      `mean * (mean + mixing_rate) / (mixing_concentration - 2)`, where `mean`
+      is `concentration * mixing_rate / (mixing_concentration - 1)`, when
+      `mixing_concentration > 2`, and `NaN` otherwise. If
+      `self.allow_nan_stats` is `False`, an exception will be raised rather than
+      returning `NaN`""")
   def _variance(self):
     concentration = tf.convert_to_tensor(self.concentration)
     mixing_concentration = tf.convert_to_tensor(self.mixing_concentration)
     mixing_rate = tf.convert_to_tensor(self.mixing_rate)
 
-    variance = (tf.square(concentration * mixing_rate /
-                          (mixing_concentration - 1.)) /
-                (mixing_concentration - 2.))
+    mean = concentration * (mixing_rate / (mixing_concentration - 1.))
+    variance = mean * ((mean + mixing_rate) / (mixing_concentration - 2.))
     if self.allow_nan_stats:
       return tf.where(
           mixing_concentration > 2.,
